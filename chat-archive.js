@@ -1,7 +1,7 @@
 /* BC Chat Archive 0.4.0 — local-only chat history, standalone or with FUSAM. */
 (() => {
   "use strict";
-  const VERSION = "0.4.0";
+  const VERSION = "0.4.1";
   function getModSdk() {
     const existing = window.bcModSdk;
     if (existing != null) {
@@ -79,7 +79,7 @@
   `;
   const DB_NAME = "bc-chat-archive-v1";
   const STYLE_KEYS = ["color", "background-color", "font-weight", "font-style", "text-decoration-line", "text-transform"];
-  const SKIP = ".chat-room-metadata,.chat-room-message-popup,.ReplyButton,.chat-room-no-copy,script,style,iframe,img,video,audio,svg,canvas,input,textarea,select";
+  const SKIP = ".chat-room-metadata,.chat-room-message-popup,.ReplyButton,.chat-room-no-copy,[role=tooltip],script,style,iframe,img,video,audio,svg,canvas,input,textarea,select";
   const previousReady = window.BCChatArchiveReady;
   const ready = (async () => {
     if (previousReady) await previousReady.catch(() => {});
@@ -92,6 +92,7 @@
     const db = await openDatabase();
     let stopped = false, paused = false, visit = null, timer = null, saving = null, retryTimer = null;
     let pending = [], seen = new WeakSet(), generation = 0, pageCursor = null, hasMore = false;
+    const captureQueue = new Map();
     let visits = [], currentRows = [], sdk, host, root, statusText = "Ready. Stored only in this browser.";
     const runtimeStartedAt = Number.isFinite(performance.timeOrigin) ? performance.timeOrigin : Date.now(), profileButtons = new Set();
     let viewAccount = null, returnFocus = null, loadingOlder = false;
@@ -130,10 +131,10 @@
     function scheduleFlush() {
       if (!timer && !stopped) timer = setTimeout(() => { timer = null; void flush().catch(report); }, 400);
     }
-    function capture(element) {
+    function capture(element, session) {
       if (stopped || paused || !(element instanceof HTMLElement) || seen.has(element)
+        || element.parentElement?.id !== "TextAreaChatLog"
         || !element.classList.contains("ChatMessage") || element.classList.contains("chat-room-sep")) return;
-      const session = ensureVisit();
       if (!session) return;
       seen.add(element);
       const tokens = snapshot(element);
@@ -150,7 +151,14 @@
       rememberAppearance(false);
       scheduleFlush();
     }
+    function drainCaptures() {
+      for (const [element, session] of captureQueue) {
+        captureQueue.delete(element);
+        try { capture(element, session); } catch (error) { report(error); }
+      }
+    }
     async function flush() {
+      drainCaptures();
       clearTimeout(timer); timer = null;
       if (saving) { await saving; if (pending.length) return flush(); return; }
       if (!pending.length) return;
@@ -185,7 +193,16 @@
     sdk = modSdk.registerMod({ name: "BCChatArchive", fullName: "BC Chat Archive", version: VERSION });
     hook("ChatRoomAppendChat", (args, next) => {
       const result = next(args);
-      try { if (args[0]?.parentElement?.id === "TextAreaChatLog") capture(args[0]); } catch (error) { report(error); }
+      try {
+        if (!stopped && !paused && args[0]?.parentElement?.id === "TextAreaChatLog") {
+          const session = ensureVisit();
+          if (session) {
+            // Wait for outer addon hooks to finish changing the displayed message.
+            captureQueue.set(args[0], session);
+            if (captureQueue.size === 1) queueMicrotask(drainCaptures);
+          }
+        }
+      } catch (error) { report(error); }
       return result;
     });
     hook("ChatRoomLeave", (args, next) => { void endVisit().catch(report); return next(args); });
@@ -864,11 +881,13 @@
       }
       if (!(node instanceof HTMLElement) || node.matches(SKIP)) return;
       if (node.tagName === "BUTTON" && !node.classList.contains("ChatMessageName") && !node.classList.contains("chat-room-message-reply")) return;
+      const computed = getComputedStyle(node), display = computed.display;
+      if (node !== element && display === "none") return;
+      if (computed.visibility === "hidden" || computed.visibility === "collapse" || computed.opacity === "0") return;
       if (node.tagName === "BR") { tokens.push({ br: true }); return; }
-      const display = getComputedStyle(node).display;
-      if (node !== element && display === "none" && !node.closest("[hidden].ChatMessage")) return;
+      const tokenCount = tokens.length;
       for (const child of node.childNodes) walk(child);
-      if (node !== element && ["DIV","P","LI","PRE"].includes(node.tagName)) tokens.push({ br: true });
+      if (tokens.length > tokenCount && node !== element && ["DIV","P","LI","PRE"].includes(node.tagName)) tokens.push({ br: true });
     }
     walk(element); return tokens;
   }
