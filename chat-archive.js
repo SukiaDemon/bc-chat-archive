@@ -1,7 +1,7 @@
 /* BC Chat Archive 0.4.0 — local-only chat history, standalone or with FUSAM. */
 (() => {
   "use strict";
-  const VERSION = "0.4.1";
+  const VERSION = "0.4.2";
   function getModSdk() {
     const existing = window.bcModSdk;
     if (existing != null) {
@@ -134,6 +134,8 @@
     function capture(element, session) {
       if (stopped || paused || !(element instanceof HTMLElement) || seen.has(element)
         || element.parentElement?.id !== "TextAreaChatLog"
+        // WCE replaces this optimistic send preview with the server-confirmed message.
+        || element.classList.contains("bce-pending")
         || !element.classList.contains("ChatMessage") || element.classList.contains("chat-room-sep")) return;
       if (!session) return;
       seen.add(element);

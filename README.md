@@ -1,6 +1,6 @@
 # BC Chat Archive
 
-Version **0.4.1**. A standalone local chat history addon for Bondage Club. FUSAM is optional.
+Version **0.4.2**. A standalone local chat history addon for Bondage Club. FUSAM is optional.
 
 [Open the installation page](https://sukiademon.github.io/bc-chat-archive/) · [Download the JavaScript](https://sukiademon.github.io/bc-chat-archive/chat-archive.js)
 
