@@ -69,44 +69,6 @@ this mode as well. **Exit download mode** returns to ordinary room browsing.
 - Large exports can use temporary memory; use smaller room selections if necessary.
 - JSON import is not currently included.
 
-## Compatibility
-
-Requires the game's standard `ChatRoomAppendChat` function. The official Mod SDK
-1.2.0 is bundled: no separate loader, SDK request or FUSAM installation is needed.
-If FUSAM or another addon already initialized a compatible shared SDK, that exact
-instance is reused. FUSAM can also load later and reuse the bundled SDK instance.
-Newer profile menus are supported through
-`InformationSheetMenuButtons` and `OnlineProfileLoad`. Custom chat rendering paths
-that bypass the append function may not be recorded.
-
-Native appearance follows the player's current settings for new records. Older
-0.1.0 archives remain readable with their recorded text style as a fallback.
-
-## Optional FUSAM listing
-
-The same script works standalone or through FUSAM. The included
-`fusam-addon.json` is a proposed entry for FUSAM's `manifest.json` addons array,
-not an automatic registration. After the public URL is live, request inclusion
-through the community Discord or a merge request, as described in the
-[FUSAM developer instructions](https://gitlab.com/Sidiousious/bc-addon-loader/-/blob/main/README.md).
-The FUSAM maintainers decide whether to accept the entry. No submission is made
-by downloading or hosting this repository.
-
-## Third-party code
-
-The bundled SDK is MIT licensed, copyright Jomshir98. Its full license is preserved
-in the script and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Hosting and updates
-
-This repository is ready for GitHub Pages: publish the `main` branch from its
-root folder. `.nojekyll` serves the files as plain static content. The site needs
-no build step, backend, database server or hosted secrets.
-
-Replace `chat-archive.js` with an updated version to publish an addon update.
-The console loader requests a fresh URL on each run. Run it again to replace the
-current instance without duplicating hooks; recording may pause during reload.
-
 ## Console helpers
 
 ```js
