@@ -1,0 +1,18 @@
+{
+  "id": "BCChatArchive",
+  "name": "BC Chat Archive",
+  "description": "Local chat history with room search, native chat styling and HTML/JSON/TXT/ZIP exports.",
+  "author": "SukiaDemon",
+  "repository": "https://github.com/SukiaDemon/bc-chat-archive",
+  "website": "https://sukiademon.github.io/bc-chat-archive/",
+  "tags": [
+    "enhancements"
+  ],
+  "type": "script",
+  "versions": [
+    {
+      "distribution": "stable",
+      "source": "https://sukiademon.github.io/bc-chat-archive/chat-archive.js"
+    }
+  ]
+}
